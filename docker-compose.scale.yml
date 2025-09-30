@@ -1,0 +1,49 @@
+# Docker Compose Override for Horizontal Scaling
+# Use: docker-compose -f docker-compose.yml -f docker-compose.scale.yml up --scale backend=3 --scale worker=2
+
+version: '3.8'
+
+services:
+  # Backend scaling configuration
+  backend:
+    deploy:
+      replicas: 3  # Default to 3 replicas for testing
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+
+  # Worker scaling configuration
+  worker:
+    deploy:
+      replicas: 2  # Default to 2 workers for message processing
+      update_config:
+        parallelism: 1
+        delay: 10s
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+
+  # Load balancer with upstream configuration for multiple backends
+  load-balancer:
+    volumes:
+      - ./nginx/load-balancer-scaled.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - nginx-logs:/var/log/nginx
